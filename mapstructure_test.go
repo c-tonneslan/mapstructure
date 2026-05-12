@@ -1406,6 +1406,59 @@ func TestDecoder_ErrorUnset(t *testing.T) {
 	}
 }
 
+func TestDecoder_ErrorUnset_IgnoreUntaggedFields(t *testing.T) {
+	t.Parallel()
+
+	// Untagged fields should not trigger ErrorUnset when IgnoreUntaggedFields=true.
+	type S struct {
+		Tagged   string `mapstructure:"tagged"`
+		Untagged string
+	}
+	var result S
+	config := &DecoderConfig{
+		ErrorUnset:           true,
+		IgnoreUntaggedFields: true,
+		Result:               &result,
+	}
+	decoder, err := NewDecoder(config)
+	if err != nil {
+		t.Fatalf("err: %s", err)
+	}
+	err = decoder.Decode(map[string]interface{}{"tagged": "hello"})
+	if err != nil {
+		t.Fatalf("unexpected error: %s", err)
+	}
+	if result.Tagged != "hello" {
+		t.Errorf("expected Tagged=hello, got %q", result.Tagged)
+	}
+}
+
+func TestDecoder_ErrorUnset_SkipDashTag(t *testing.T) {
+	t.Parallel()
+
+	// Fields tagged with mapstructure:"-" should not trigger ErrorUnset.
+	type S struct {
+		Tagged  string `mapstructure:"tagged"`
+		Ignored string `mapstructure:"-"`
+	}
+	var result S
+	config := &DecoderConfig{
+		ErrorUnset: true,
+		Result:     &result,
+	}
+	decoder, err := NewDecoder(config)
+	if err != nil {
+		t.Fatalf("err: %s", err)
+	}
+	err = decoder.Decode(map[string]interface{}{"tagged": "hello"})
+	if err != nil {
+		t.Fatalf("unexpected error: %s", err)
+	}
+	if result.Tagged != "hello" {
+		t.Errorf("expected Tagged=hello, got %q", result.Tagged)
+	}
+}
+
 func TestMap(t *testing.T) {
 	t.Parallel()
 

@@ -1363,6 +1363,16 @@ func (d *Decoder) decodeStructFromMap(name string, dataVal, val reflect.Value) e
 			fieldName = tagValue
 		}
 
+		// Fields without a tag are skipped when IgnoreUntaggedFields is set.
+		if tagValue == "" && d.config.IgnoreUntaggedFields {
+			continue
+		}
+
+		// Fields tagged with "-" are explicitly ignored.
+		if fieldName == "-" {
+			continue
+		}
+
 		rawMapKey := reflect.ValueOf(fieldName)
 		rawMapVal := dataVal.MapIndex(rawMapKey)
 		if !rawMapVal.IsValid() {
